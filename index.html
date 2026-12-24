@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ghollak</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ghollak">
+<meta name="theme-color" content="#fbf7ff">
+<meta name="claude:search" content="Ghollak is a pastel piggy bank budgeting app. Set the money in your jar, plan essential and fun spending, log unexpected costs, and close each month. It has a monthly statement and a Persian (Shamsi) calendar.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&family=Vazirmatn:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbf7ff;--card:#fff;--ink:#3d3556;--mute:#7d7596;--pink:#ffd3e2;--blue:#cfe6ff;--peach:#ffe0c7;--lilac:#e4d8ff;--mint:#cdf2df;--liq:#ff9fbe;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#211d2e;--card:#2c273c;--ink:#f3efff;--mute:#b0a8c8;--pink:#5c3448;--blue:#2d4665;--peach:#60432f;--lilac:#463969;--mint:#28503f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#211d2e;--card:#2c273c;--ink:#f3efff;--mute:#b0a8c8;--pink:#5c3448;--blue:#2d4665;--peach:#60432f;--lilac:#463969;--mint:#28503f}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Nunito,Vazirmatn,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px 16px 100px}
+h1{font-size:20px;margin:0 0 8px;text-align:center}h2{font-size:16px;margin:0}
+.hero{text-align:center}.hero b{display:block;font-size:36px;font-weight:900}
+.mute{color:var(--mute);font-size:13px}
+.stats{display:flex;gap:10px;margin-top:12px}.stats>*{flex:1;padding:12px 6px;border-radius:18px;background:var(--card);text-align:center;font:900 17px Nunito,sans-serif}.stats>div{background:var(--mint)}.stats small{display:block;font-size:12px;color:var(--mute)}
+.wave{animation:wave 3s linear infinite}@keyframes wave{to{transform:translateX(85px)}}
+svg{width:170px;height:190px}
+#liq{transition:transform 1s cubic-bezier(.3,1.5,.5,1)}
+.coin{animation:drop .8s ease-in forwards;opacity:0}
+@keyframes drop{0%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(90px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+section{border-radius:22px;padding:14px;margin-top:14px;background:var(--c,var(--card))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button{font:700 14px Nunito,Vazirmatn,sans-serif;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:9px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:start}
+.row span:last-child{text-align:end;white-space:nowrap}
+.wide{width:100%;margin-top:14px;padding:14px;background:var(--lilac)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:var(--card);padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:140px;background:transparent}nav button.on{background:var(--pink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;margin-top:12px}
+.cal button{padding:8px 0;height:46px;line-height:1.1}.cal .today{background:var(--pink)}.cal .sel{outline:2px solid var(--ink)}
+.cal i{display:block;width:6px;height:6px;border-radius:3px;background:var(--liq);margin:4px auto 0}
+#sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:5}
+#sheet div{background:var(--card);width:100%;max-width:460px;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+input{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:2px solid var(--lilac);background:var(--bg);color:var(--ink);font:700 16px Nunito,Vazirmatn,sans-serif}
+.acts{display:flex;gap:8px;margin-top:12px}.acts button{flex:1;background:var(--lilac)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="sheet"><div></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const fa=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'});
+const sh=d=>{const p={};fa.formatToParts(d).forEach(x=>p[x.type]=parseInt(x.value));return{y:p.year,m:p.month,d:p.day}};
+const MN=['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand'];
+const iso=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const fromIso=s=>{const[a,b,c]=s.split('-');return new Date(a,b-1,c,12)};
+const label=s=>{const p=sh(fromIso(s));return p.d+' '+MN[p.m-1]+' '+p.y};
+const noon=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+const fresh=()=>{const t=sh(noon());return{total:0,y:t.y,m:t.m,ess:[],misc:0,spend:[],extra:[],hist:[]}};
+let S=fresh();
+try{const v=JSON.parse(localStorage.getItem('ghollak'));if(v&&v.ess)S=v}catch(e){}
+const save=()=>{try{localStorage.setItem('ghollak',JSON.stringify(S))}catch(e){}};
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const money=n=>n.toLocaleString('en-US')+' T';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const calc=()=>{const essC=sum(S.ess,x=>x.actual??x.est),ms=sum(S.spend,x=>x.amt),ex=sum(S.extra,x=>x.amt);
+return{ms,ex,essSpent:sum(S.ess,x=>x.actual??0),bal:S.total-essC-Math.max(S.misc,ms)-ex,
+saved:sum(S.ess,x=>x.actual==null?0:Math.max(0,x.est-x.actual))}};
+const JAR='M52 45h66c0 12 32 18 32 50v47c0 24-15 38-38 38H58c-23 0-38-14-38-38V95c0-32 32-38 32-50Z';
+const fmt=s=>{const d=String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');return d&&Number(d).toLocaleString('en-US')};
+document.addEventListener('input',e=>{if(e.target.inputMode==='numeric')e.target.value=fmt(e.target.value)});
+let tab=0,view=null,sel=null,coin=false,prevLevel=0;
+
+function row(act,i,a,b){return`<button class="row" data-a="${act}" data-i="${i}"><span dir="auto">${a}</span><span>${b}</span></button>`}
+function block(title,color,add,body){return`<section style="--c:var(--${color})"><header><h2>${title}</h2>${add?`<button data-a="${add}">Add</button>`:''}</header>${body}</section>`}
+const empty=t=>`<p class="mute">${t}</p>`;
+
+function home(){const c=calc(),level=S.total>0?Math.max(0,Math.min(1,c.bal/S.total)):0;
+const h=`<div class="hero"><h1>${MN[S.m-1]} ${S.y}</h1>
+<svg viewBox="0 0 170 190" aria-hidden="true"><defs><clipPath id="j"><path d="${JAR}"/></clipPath><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb7d0"/><stop offset="1" stop-color="#c9b4ff"/></linearGradient></defs>
+<path d="${JAR}" fill="var(--card)"/><g clip-path="url(#j)"><g id="liq" style="transform:translateY(${(1-prevLevel)*135}px)"><path class="wave" d="M-85 50q21-12 42 0t43 0t42 0t43 0t42 0t43 0t42 0t43 0V200H-85Z" fill="url(#g)"/><g fill="#ffe08a" stroke="#e9b949" stroke-width="2"><circle cx="48" cy="150" r="11"/><circle cx="116" cy="128" r="9"/><circle cx="97" cy="164" r="12"/></g></g></g>
+<path d="${JAR}" fill="none" stroke="var(--ink)" stroke-width="3.5"/><path d="M32 78q-6 30 0 62" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+<rect x="45" y="27" width="80" height="20" rx="9" fill="#a8e6cf" stroke="var(--ink)" stroke-width="3.5"/><path d="M70 36h30" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+<g fill="#3d3556"><circle cx="68" cy="108" r="4.5"/><circle cx="102" cy="108" r="4.5"/></g><path d="M76 118q9 10 18 0" fill="none" stroke="#3d3556" stroke-width="3.5" stroke-linecap="round"/><g fill="#ff8fb1" opacity=".6"><ellipse cx="56" cy="119" rx="7" ry="4"/><ellipse cx="114" cy="119" rx="7" ry="4"/></g>
+<path d="M14 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM153 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffd66b"/>
+${coin?'<circle class="coin" cx="85" cy="18" r="13" fill="#ffe08a" stroke="#e9b949" stroke-width="3"/>':''}</svg>
+<span class="mute">Free money in your jar</span><b>${money(c.bal)}</b>
+<button data-a="jar">${S.total?'Edit amount':'Set jar amount'}</button></div>`+
+block('Essentials','blue','ess',S.ess.map((x,i)=>row('ess',i,(x.actual!=null?'✓ ':'')+esc(x.name),x.actual!=null?money(x.actual):money(x.est)+' planned')).join('')||empty('Add rent, bills and other must-pays.')+(S.hist.length?'<button data-a="copy">Copy last month’s list</button>':''))+
+block('Fun and misc','peach','spend',`<div class="stats"><button data-a="budget"><small>Budget ✎</small>${money(S.misc)}</button><div><small>Left</small>${money(S.misc-c.ms)}</div></div><p class="mute">Expenses</p>`+(S.spend.length?'':empty('Nothing spent yet.'))+S.spend.map((x,i)=>row('spend',i,esc(x.name),money(x.amt))).join(''))+
+block('Unexpected','pink','extra',S.extra.map((x,i)=>row('extra',i,esc(x.name),money(x.amt))).join('')||empty('Nothing so far.'))+
+block('Saved on essentials','mint','',`<b>${money(c.saved)}</b>${empty('Already back in your jar.')}`)+
+`<button class="wide" data-a="close">Close ${MN[S.m-1]}</button>`;
+requestAnimationFrame(()=>requestAnimationFrame(()=>{const l=$('#liq');if(l)l.style.transform=`translateY(${(1-level)*135}px)`;prevLevel=level}));
+return h}
+
+const lines=a=>a.map(x=>`<div class="row"><span dir="auto">${esc(x.name)}</span><span>${money(x.amt)}</span></div>`).join('');
+const items=()=>[...S.ess.filter(x=>x.actual!=null).map(x=>({name:x.name,amt:x.actual,date:x.date})),...S.spend,...S.extra];
+function report(){const c=calc(),now=items();
+return`<h1>Monthly statement</h1>`+block(MN[S.m-1]+' '+S.y+' so far','lilac','',lines(now)+lines([{name:'Total spent',amt:sum(now,x=>x.amt)},{name:'Saved',amt:c.saved},{name:'Jar now',amt:c.bal}]))+
+S.hist.slice().reverse().map((h,i)=>block(MN[h.m-1]+' '+h.y,['blue','peach','mint','pink'][i%4],'',lines(h.items)+lines([{name:'Total spent',amt:h.spent},{name:'Saved',amt:h.saved},{name:'Jar at close',amt:h.jar}]))).join('')}
+
+const tools=()=>'<button class="wide" data-a="backup">Save a backup</button><button class="wide" data-a="restore">Restore a backup</button><input type="file" id="file" accept=".json,application/json" hidden>';
+async function backup(){const f=new File([JSON.stringify(S)],'ghollak-backup.json',{type:'application/json'});
+if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+document.addEventListener('change',async e=>{if(e.target.id!=='file'||!e.target.files[0])return;
+try{const v=JSON.parse(await e.target.files[0].text());if(!Array.isArray(v.ess)||!Array.isArray(v.hist))throw 0;S=v;save();render()}catch(x){sheet('This file is not a Ghollak backup.',[],()=>{},null,'OK')}});
+function calendar(){const t=noon();view=view||t;
+const first=new Date(view);while(sh(first).d>1)first.setDate(first.getDate()-1);
+const m=sh(first),all=[...items(),...S.hist.flatMap(h=>h.items)];let cells=['Sh','Ye','Do','Se','Ch','Pa','Jo'].map(d=>`<span class="mute">${d}</span>`).join('')+'<span></span>'.repeat((first.getDay()+1)%7);
+for(const d=new Date(first);sh(d).m===m.m;d.setDate(d.getDate()+1)){const k=iso(d);cells+=`<button data-a="day" data-i="${k}" class="${k===iso(t)?'today':''} ${k===sel?'sel':''}">${sh(d).d}${all.some(x=>x.date===k)?'<i></i>':''}</button>`}
+const k=sel||iso(t),day=all.filter(x=>x.date===k);
+return`<header><button data-a="prev" aria-label="Previous month">‹</button><h2>${MN[m.m-1]} ${m.y}</h2><button data-a="next" aria-label="Next month">›</button></header><div class="cal">${cells}</div>`+
+block(label(k),'mint','',lines(day)||empty('No spending on this day.'))}
+
+function render(){$('#app').innerHTML=[home,report,calendar][tab]()+(tab===1?tools():'');coin=false;
+$('#nav').innerHTML=['Jar','Statement','Calendar'].map((n,i)=>`<button data-a="tab" data-i="${i}" class="${i===tab?'on':''}">${n}</button>`).join('')}
+
+const num=s=>parseInt(s.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,''))||0;
+let ok=null,del=null;
+function sheet(title,fields,onOk,onDel,okText='Save'){ok=onOk;del=onDel;
+$('#sheet div').innerHTML=`<h2>${title}</h2>`+fields.map(f=>`<input id="${f[0]}" placeholder="${f[1]}" aria-label="${f[1]}" value="${f[0]==='n'?esc(f[2]??''):fmt(f[2])}" dir="auto" ${f[0]==='n'?'':'inputmode="numeric"'}>`).join('')+
+`<div class="acts" style="padding:0;border-radius:0">${onDel?'<button data-a="del">Delete</button>':''}<button data-a="no">Cancel</button><button data-a="ok">${okText}</button></div>`;
+$('#sheet').style.display='flex'}
+const val=id=>$('#'+id).value.trim();
+const done=()=>{$('#sheet').style.display='none';save();render()};
+
+function edit(kind,i){const list=S[kind],x=i==null?null:list[i],ess=kind==='ess';
+const f=[['n','Name',x?.name],['a',ess?'Estimated cost':'Amount',ess?x?.est:x?.amt]];
+if(ess&&x)f.push(['r','Actually paid (empty if not yet)',x.actual]);
+sheet(x?'Edit item':'New item',f,()=>{const name=val('n'),a=num(val('a'));if(!name||!a)return false;
+const o=x||{date:iso(noon())};o.name=name;
+if(ess){o.est=a;const r=x?val('r'):'';const was=o.actual;o.actual=r===''?null:num(r);if(was==null&&o.actual!=null)o.date=iso(noon())}else o.amt=a;
+if(!x){list.push(o);coin=true}else if(ess&&o.actual!=null&&o.actual<o.est)coin=true},x?()=>list.splice(i,1):null)}
+
+function close(){const c=calc(),it=items();
+sheet(`Close ${MN[S.m-1]}? Unpaid essentials and unused misc money go back to your jar.`,[],()=>{
+const spent=sum(it,x=>x.amt),jar=S.total-spent;
+S.hist.push({y:S.y,m:S.m,items:it,spent,saved:c.saved+Math.max(0,S.misc-c.ms),jar,ess:S.ess.map(x=>({name:x.name,est:x.est}))});
+Object.assign(S,{total:jar,ess:[],spend:[],extra:[],misc:0,m:S.m%12+1,y:S.m===12?S.y+1:S.y});coin=true},null,'Close month')}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
+if(a==='tab'){tab=+i;render();scrollTo(0,0)}
+else if(a==='ess'||a==='spend'||a==='extra')edit(a,i===undefined?null:+i);
+else if(a==='jar')sheet('How much is free in your jar?',[['a','Amount in toman',S.total?calc().bal:'']],()=>{const c=calc();S.total=num(val('a'))+(S.total-c.bal);coin=true});
+else if(a==='budget')sheet('Misc budget',[['a','Amount in toman',S.misc||'']],()=>{S.misc=num(val('a'))});
+else if(a==='copy'){S.ess=S.hist.at(-1).ess.map(x=>({...x,actual:null,date:iso(noon())}));save();render()}
+else if(a==='close')close();
+else if(a==='backup')backup();
+else if(a==='restore')$('#file').click();
+else if(a==='ok'){if(ok()!==false)done()}
+else if(a==='del'){del();done()}
+else if(a==='no')$('#sheet').style.display='none';
+else if(a==='day'){sel=i;render()}
+else if(a==='prev'||a==='next'){const d=new Date(view),m=sh(d).m;while(sh(d).m===m)d.setDate(d.getDate()+(a==='next'?1:-1));view=d;sel=iso(d);render()}});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
