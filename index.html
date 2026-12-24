@@ -34,6 +34,10 @@ button{font:700 14px Nunito,Vazirmatn,sans-serif;color:var(--ink);background:var
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:start}
 .row span:last-child{text-align:end;white-space:nowrap}
+.ess{display:flex;align-items:center;gap:8px}.ess .tick{flex:none;width:30px;height:30px;padding:0;margin-top:8px;border:2px solid var(--ink);border-radius:10px}.ess .tick.on{background:#a8e6cf;color:#3d3556}
+.total{font-weight:900;padding:0 14px}.plus{background:var(--mint);font-size:20px;padding:5px 16px}
+.hero{position:relative}.hero svg{display:block;margin:4px auto;width:min(270px,75vw);height:auto;aspect-ratio:17/19}.cup{position:absolute;right:0;top:-6px;font-size:24px;background:var(--peach);border-radius:18px}
+.banner{text-align:center;margin-top:14px}.banner span{font-size:64px}.bar{height:16px;border-radius:9px;background:var(--card);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb7d0,#c9b4ff);transition:width .8s}
 .wide{width:100%;margin-top:14px;padding:14px;background:var(--lilac)}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;background:var(--card);padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:140px;background:transparent}nav button.on{background:var(--pink)}
@@ -59,15 +63,16 @@ const iso=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const fromIso=s=>{const[a,b,c]=s.split('-');return new Date(a,b-1,c,12)};
 const label=s=>{const p=sh(fromIso(s));return p.d+' '+MN[p.m-1]+' '+p.y};
 const noon=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
-const fresh=()=>{const t=sh(noon());return{total:0,y:t.y,m:t.m,ess:[],misc:0,spend:[],extra:[],hist:[]}};
+const fresh=()=>{const t=sh(noon());return{total:0,y:t.y,m:t.m,goals:[],ess:[],misc:0,spend:[],extra:[],hist:[]}};
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem('ghollak'));if(v&&v.ess)S=v}catch(e){}
+S.goals??=[];
 const save=()=>{try{localStorage.setItem('ghollak',JSON.stringify(S))}catch(e){}};
 const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
 const money=n=>n.toLocaleString('en-US')+' T';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const calc=()=>{const essC=sum(S.ess,x=>x.actual??x.est),ms=sum(S.spend,x=>x.amt),ex=sum(S.extra,x=>x.amt);
-return{ms,ex,essSpent:sum(S.ess,x=>x.actual??0),bal:S.total-essC-Math.max(S.misc,ms)-ex,
+return{ms,ex,essSpent:sum(S.ess,x=>x.actual??0),bal:S.total-sum(S.goals||[],x=>x.have)-essC-Math.max(S.misc,ms)-ex,
 saved:sum(S.ess,x=>x.actual==null?0:Math.max(0,x.est-x.actual))}};
 const JAR='M52 45h66c0 12 32 18 32 50v47c0 24-15 38-38 38H58c-23 0-38-14-38-38V95c0-32 32-38 32-50Z';
 const fmt=s=>{const d=String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,'');return d&&Number(d).toLocaleString('en-US')};
@@ -76,10 +81,11 @@ let tab=0,view=null,sel=null,coin=false,prevLevel=0;
 
 function row(act,i,a,b){return`<button class="row" data-a="${act}" data-i="${i}"><span dir="auto">${a}</span><span>${b}</span></button>`}
 function block(title,color,add,body){return`<section style="--c:var(--${color})"><header><h2>${title}</h2>${add?`<button data-a="${add}">Add</button>`:''}</header>${body}</section>`}
+const total=(t,n)=>`<div class="row total"><span>${t}</span><span>${money(n)}</span></div>`;
 const empty=t=>`<p class="mute">${t}</p>`;
 
 function home(){const c=calc(),level=S.total>0?Math.max(0,Math.min(1,c.bal/S.total)):0;
-const h=`<div class="hero"><h1>${MN[S.m-1]} ${S.y}</h1>
+const h=`<div class="hero"><button class="cup" data-a="goals" aria-label="Goals">🏆</button><h1>${MN[S.m-1]} ${S.y}</h1>
 <svg viewBox="0 0 170 190" aria-hidden="true"><defs><clipPath id="j"><path d="${JAR}"/></clipPath><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb7d0"/><stop offset="1" stop-color="#c9b4ff"/></linearGradient></defs>
 <path d="${JAR}" fill="var(--card)"/><g clip-path="url(#j)"><g id="liq" style="transform:translateY(${(1-prevLevel)*135}px)"><path class="wave" d="M-85 50q21-12 42 0t43 0t42 0t43 0t42 0t43 0t42 0t43 0V200H-85Z" fill="url(#g)"/><g fill="#ffe08a" stroke="#e9b949" stroke-width="2"><circle cx="48" cy="150" r="11"/><circle cx="116" cy="128" r="9"/><circle cx="97" cy="164" r="12"/></g></g></g>
 <path d="${JAR}" fill="none" stroke="var(--ink)" stroke-width="3.5"/><path d="M32 78q-6 30 0 62" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/>
@@ -88,9 +94,10 @@ const h=`<div class="hero"><h1>${MN[S.m-1]} ${S.y}</h1>
 <path d="M14 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM153 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#ffd66b"/>
 ${coin?'<circle class="coin" cx="85" cy="18" r="13" fill="#ffe08a" stroke="#e9b949" stroke-width="3"/>':''}</svg>
 <span class="mute">Free money in your jar</span><b>${money(c.bal)}</b>
-<button data-a="jar">${S.total?'Edit amount':'Set jar amount'}</button></div>`+
-block('Essentials','blue','ess',S.ess.map((x,i)=>row('ess',i,(x.actual!=null?'✓ ':'')+esc(x.name),x.actual!=null?money(x.actual):money(x.est)+' planned')).join('')||empty('Add rent, bills and other must-pays.')+(S.hist.length?'<button data-a="copy">Copy last month’s list</button>':''))+
-block('Fun and misc','peach','spend',`<div class="stats"><button data-a="budget"><small>Budget ✎</small>${money(S.misc)}</button><div><small>Left</small>${money(S.misc-c.ms)}</div></div><p class="mute">Expenses</p>`+(S.spend.length?'':empty('Nothing spent yet.'))+S.spend.map((x,i)=>row('spend',i,esc(x.name),money(x.amt))).join(''))+
+<button data-a="jar">${S.total?'Edit amount':'Set jar amount'}</button> <button class="plus" data-a="plus" aria-label="Add money">+</button></div>`+
+block('Essentials','blue','ess',S.ess.map((x,i)=>{const p=x.actual!=null;return`<div class="ess"><button class="tick${p?' on':''}" data-a="tick" data-i="${i}" aria-pressed="${p}" aria-label="Paid">${p?'✓':''}</button>${row('ess',i,esc(x.name),p?money(x.actual):money(x.est)+' planned')}</div>`}).join('')||empty('Add rent, bills and other must-pays.')+(S.hist.length?'<button data-a="copy">Copy last month’s list</button>':''))
+  .replace(/<\/section>$/,(S.ess.length?total('Total planned',sum(S.ess,x=>x.est))+total(`Paid (${S.ess.filter(x=>x.actual!=null).length} of ${S.ess.length})`,c.essSpent):'')+'</section>')+
+block('Everyday & Fun','peach','spend',`<div class="stats"><button data-a="budget"><small>Budget ✎</small>${money(S.misc)}</button><div><small>Left</small>${money(S.misc-c.ms)}</div></div><p class="mute">Expenses</p>`+(S.spend.length?'':empty('Nothing spent yet.'))+S.spend.map((x,i)=>row('spend',i,esc(x.name),money(x.amt))).join('')+total('Total spent',c.ms))+
 block('Unexpected','pink','extra',S.extra.map((x,i)=>row('extra',i,esc(x.name),money(x.amt))).join('')||empty('Nothing so far.'))+
 block('Saved on essentials','mint','',`<b>${money(c.saved)}</b>${empty('Already back in your jar.')}`)+
 `<button class="wide" data-a="close">Close ${MN[S.m-1]}</button>`;
@@ -103,12 +110,17 @@ function report(){const c=calc(),now=items();
 return`<h1>Monthly statement</h1>`+block(MN[S.m-1]+' '+S.y+' so far','lilac','',lines(now)+lines([{name:'Total spent',amt:sum(now,x=>x.amt)},{name:'Saved',amt:c.saved},{name:'Jar now',amt:c.bal}]))+
 S.hist.slice().reverse().map((h,i)=>block(MN[h.m-1]+' '+h.y,['blue','peach','mint','pink'][i%4],'',lines(h.items)+lines([{name:'Total spent',amt:h.spent},{name:'Saved',amt:h.saved},{name:'Jar at close',amt:h.jar}]))).join('')}
 
+function goals(){return`<header><button data-a="back">‹ Back</button><button data-a="goal">+ New goal</button></header><div class="banner"><span>🏆</span><h1>My goals</h1><p class="mute">Free in jar: ${money(calc().bal)}</p></div>`+
+(S.goals.map((g,i)=>{const pc=Math.min(100,Math.floor(g.have/g.target*100));return block((pc>=100?'🎉 ':'⭐ ')+`<span dir="auto">${esc(g.name)}</span>`,['lilac','peach','blue','pink','mint'][i%5],'',
+`<div class="bar" role="progressbar" aria-valuenow="${pc}"><i style="width:${pc}%"></i></div><p>${money(g.have)} of ${money(g.target)} · ${pc}%</p><button data-a="${pc>=100?'bought':'fund'}" data-i="${i}">${pc>=100?'I bought it':'Add savings'}</button> <button data-a="goal" data-i="${i}">Edit</button>`)}).join('')||empty('What are you saving for? Add your first goal.'))}
+function goal(i){const g=i==null?null:S.goals[i];sheet(g?'Edit goal':'New goal',[['n','What do you want to buy?',g?.name],['a','Price in toman',g?.target]],()=>{const n=val('n'),a=num(val('a'));if(!n||!a)return false;if(g){g.name=n;g.target=a}else S.goals.push({name:n,target:a,have:0})},g?()=>S.goals.splice(i,1):null)}
+function fund(i){const g=S.goals[i],max=Math.max(0,Math.min(calc().bal,g.target-g.have));sheet(`Move from jar (up to ${money(max)})`,[['a','Amount in toman','']],()=>{const a=num(val('a'));if(!a||a>max)return false;g.have+=a;coin=true})}
 const tools=()=>'<button class="wide" data-a="backup">Save a backup</button><button class="wide" data-a="restore">Restore a backup</button><input type="file" id="file" accept=".json,application/json" hidden>';
 async function backup(){const f=new File([JSON.stringify(S)],'ghollak-backup.json',{type:'application/json'});
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
 const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
 document.addEventListener('change',async e=>{if(e.target.id!=='file'||!e.target.files[0])return;
-try{const v=JSON.parse(await e.target.files[0].text());if(!Array.isArray(v.ess)||!Array.isArray(v.hist))throw 0;S=v;save();render()}catch(x){sheet('This file is not a Ghollak backup.',[],()=>{},null,'OK')}});
+try{const v=JSON.parse(await e.target.files[0].text());if(!Array.isArray(v.ess)||!Array.isArray(v.hist))throw 0;S=v;S.goals??=[];save();render()}catch(x){sheet('This file is not a Ghollak backup.',[],()=>{},null,'OK')}});
 function calendar(){const t=noon();view=view||t;
 const first=new Date(view);while(sh(first).d>1)first.setDate(first.getDate()-1);
 const m=sh(first),all=[...items(),...S.hist.flatMap(h=>h.items)];let cells=['Sh','Ye','Do','Se','Ch','Pa','Jo'].map(d=>`<span class="mute">${d}</span>`).join('')+'<span></span>'.repeat((first.getDay()+1)%7);
@@ -117,7 +129,8 @@ const k=sel||iso(t),day=all.filter(x=>x.date===k);
 return`<header><button data-a="prev" aria-label="Previous month">‹</button><h2>${MN[m.m-1]} ${m.y}</h2><button data-a="next" aria-label="Next month">›</button></header><div class="cal">${cells}</div>`+
 block(label(k),'mint','',lines(day)||empty('No spending on this day.'))}
 
-function render(){$('#app').innerHTML=[home,report,calendar][tab]()+(tab===1?tools():'');coin=false;
+function render(){$('#app').innerHTML=[home,report,calendar,goals][tab]()+(tab===1?tools():'');coin=false;
+$('#nav').style.display=tab===3?'none':'flex';
 $('#nav').innerHTML=['Jar','Statement','Calendar'].map((n,i)=>`<button data-a="tab" data-i="${i}" class="${i===tab?'on':''}">${n}</button>`).join('')}
 
 const num=s=>parseInt(s.replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,''))||0;
@@ -139,14 +152,21 @@ if(!x){list.push(o);coin=true}else if(ess&&o.actual!=null&&o.actual<o.est)coin=t
 
 function close(){const c=calc(),it=items();
 sheet(`Close ${MN[S.m-1]}? Unpaid essentials and unused misc money go back to your jar.`,[],()=>{
-const spent=sum(it,x=>x.amt),jar=S.total-spent;
+const spent=sum(it,x=>x.amt),jar=S.total-spent-sum(S.goals,x=>x.have);
 S.hist.push({y:S.y,m:S.m,items:it,spent,saved:c.saved+Math.max(0,S.misc-c.ms),jar,ess:S.ess.map(x=>({name:x.name,est:x.est}))});
-Object.assign(S,{total:jar,ess:[],spend:[],extra:[],misc:0,m:S.m%12+1,y:S.m===12?S.y+1:S.y});coin=true},null,'Close month')}
+Object.assign(S,{total:S.total-spent,ess:[],spend:[],extra:[],misc:0,m:S.m%12+1,y:S.m===12?S.y+1:S.y});coin=true},null,'Close month')}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i;
 if(a==='tab'){tab=+i;render();scrollTo(0,0)}
 else if(a==='ess'||a==='spend'||a==='extra')edit(a,i===undefined?null:+i);
 else if(a==='jar')sheet('How much is free in your jar?',[['a','Amount in toman',S.total?calc().bal:'']],()=>{const c=calc();S.total=num(val('a'))+(S.total-c.bal);coin=true});
+else if(a==='plus')sheet('Add money to your jar',[['a','Amount in toman','']],()=>{const n=num(val('a'));if(!n)return false;S.total+=n;coin=true});
+else if(a==='tick'){const x=S.ess[+i];if(x.actual==null){x.actual=x.est;x.date=iso(noon())}else x.actual=null;save();render()}
+else if(a==='goals'){tab=3;render();scrollTo(0,0)}
+else if(a==='back'){tab=0;render();scrollTo(0,0)}
+else if(a==='goal')goal(i===undefined?null:+i);
+else if(a==='fund')fund(+i);
+else if(a==='bought'){const g=S.goals[+i];S.extra.push({name:g.name,amt:g.have,date:iso(noon())});S.goals.splice(+i,1);save();render()}
 else if(a==='budget')sheet('Misc budget',[['a','Amount in toman',S.misc||'']],()=>{S.misc=num(val('a'))});
 else if(a==='copy'){S.ess=S.hist.at(-1).ess.map(x=>({...x,actual:null,date:iso(noon())}));save();render()}
 else if(a==='close')close();
